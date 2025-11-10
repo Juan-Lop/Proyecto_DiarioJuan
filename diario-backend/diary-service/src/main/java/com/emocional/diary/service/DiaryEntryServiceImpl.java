@@ -119,13 +119,85 @@ public class DiaryEntryServiceImpl implements DiaryEntryService {
     @Transactional(readOnly = true)
     public List<DiaryEntryResponse> getAllEntriesByUserId(Long userId) {
         log.info("Buscando todas las entradas para el usuario: {}", userId);
-        
+
         // Asumo que el repositorio usa entryDate para ordenar
         List<DiaryEntry> entries = diaryEntryRepository.findByUserIdOrderByCreatedAtDesc(userId);
-        
+
         // CONVERSIÓN CRÍTICA: Mapear la lista de Entidades a una lista de DTOs
         return entries.stream()
                 .map(mapper::toResponseDto)
                 .collect(Collectors.toList());
+    }
+
+    /**
+     * Actualiza una entrada de diario existente.
+     * Verifica que la entrada pertenece al usuario y vuelve a analizar con IA si el contenido cambió.
+     */
+    @Override
+    @Transactional
+    public DiaryEntryResponse updateEntry(Long userId, Long entryId, DiaryEntryRequest request) {
+        log.info("Iniciando actualización de entrada {} para usuario: {}", entryId, userId);
+
+        // 1. Buscar la entrada existente
+        DiaryEntry existingEntry = diaryEntryRepository.findById(entryId)
+                .orElseThrow(() -> {
+                    log.warn("❌ Entrada {} no encontrada", entryId);
+                    return new IllegalArgumentException("Entrada de diario no encontrada.");
+                });
+
+        // 2. Verificar que la entrada pertenece al usuario
+        if (!existingEntry.getUserId().equals(userId)) {
+            log.warn("❌ Usuario {} intentó actualizar entrada {} que no le pertenece", userId, entryId);
+            throw new IllegalStateException("No tienes permiso para editar esta entrada.");
+        }
+
+        // 3. Validación de datos de entrada
+        if (request.getEntryText() == null || request.getEntryText().trim().isEmpty()) {
+            throw new IllegalArgumentException("El contenido del diario no puede estar vacío.");
+        }
+
+        // 4. Determinar si el contenido cambió significativamente (para re-analizar con IA)
+        boolean contentChanged = !existingEntry.getContent().equals(request.getEntryText());
+
+        try {
+            // 5. Si el contenido cambió, volver a analizar con Gemini
+            if (contentChanged) {
+                log.info("Contenido modificado, re-analizando con Gemini...");
+                GeminiAnalysisResponse analysisResponse = geminiService.analyzeSentiment(request.getEntryText())
+                        .block();
+
+                if (analysisResponse == null || analysisResponse.getEmotion() == null) {
+                    throw new ExternalServiceException("El análisis de sentimientos por Gemini ha fallado o la respuesta es nula.");
+                }
+
+                // Actualizar campos de IA
+                existingEntry.setAiEmotion(analysisResponse.getEmotion());
+                existingEntry.setAiIntensity(analysisResponse.getIntensity());
+                existingEntry.setAiKeywords(analysisResponse.getKeywords());
+                existingEntry.setAiSummary(analysisResponse.getSummary());
+            }
+
+            // 6. Actualizar campos del usuario
+            existingEntry.setContent(request.getEntryText());
+            existingEntry.setUserStressLevel(request.getStressLevel());
+            existingEntry.setUserMoodRating(request.getMoodRating());
+            existingEntry.setUserSleepHours(request.getSleepHours());
+            existingEntry.setMainWorry(request.getMainWorry());
+
+            // 7. Guardar la entrada actualizada
+            DiaryEntry updatedEntry = diaryEntryRepository.save(existingEntry);
+
+            // 8. Convertir a DTO y retornar
+            DiaryEntryResponse response = mapper.toResponseDto(updatedEntry);
+
+            log.info("✅ Entrada actualizada - ID: {}, Usuario: {}", entryId, userId);
+            return response;
+
+        } catch (ExternalServiceException e) {
+            throw e;
+        } catch (Exception e) {
+            log.error("❌ Error inesperado actualizando entrada {} para {}: {}", entryId, userId, e.getMessage(), e);
+            throw new RuntimeException("Error interno al actualizar la entrada: " + e.getMessage(), e);
+        }
     }
 }

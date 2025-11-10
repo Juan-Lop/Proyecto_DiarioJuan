@@ -113,16 +113,35 @@ public class DiaryEntryController {
      */
     @GetMapping("/{id}")
     public ResponseEntity<DiaryEntryResponse> getDiaryEntryById(@PathVariable("id") Long entryId) {
-        
+
         Long userId = getCurrentUserId();
-        
+
         // El servicio DEBE devolver el DTO o lanzar la excepción NOT_FOUND.
         DiaryEntryResponse response = diaryEntryService.getEntryById(userId, entryId)
                  .orElseThrow(() -> new ResponseStatusException(
-                         HttpStatus.NOT_FOUND, 
+                         HttpStatus.NOT_FOUND,
                          "Entrada de diario no encontrada o no pertenece al usuario."
                  ));
 
+        return ResponseEntity.ok(response);
+    }
+
+    /**
+     * PUT /api/v1/diary/{id}: Actualiza una entrada de diario existente.
+     * Vuelve a analizar con IA si el contenido cambió.
+     * @param entryId El ID de la entrada a actualizar.
+     * @param request DTO con los nuevos datos de la entrada.
+     * @return 200 OK con la entrada actualizada (DTO).
+     */
+    @PutMapping("/{id}")
+    public ResponseEntity<DiaryEntryResponse> updateDiaryEntry(
+        @PathVariable("id") Long entryId,
+        @Valid @RequestBody DiaryEntryRequest request) {
+
+        Long userId = getCurrentUserId();
+
+        // El servicio lanzará excepciones que el @ControllerAdvice interceptará.
+        DiaryEntryResponse response = diaryEntryService.updateEntry(userId, entryId, request);
         return ResponseEntity.ok(response);
     }
 }

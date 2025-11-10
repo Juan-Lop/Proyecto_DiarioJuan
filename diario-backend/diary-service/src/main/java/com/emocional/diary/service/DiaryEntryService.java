@@ -40,7 +40,16 @@ public interface DiaryEntryService {
      * @return Una lista de DTOs de entrada de diario.
      */
     List<DiaryEntryResponse> getAllEntriesByUserId(Long userId);
-    
-  
+
+    /**
+     * Actualiza una entrada de diario existente.
+     * Verifica que la entrada pertenece al usuario y vuelve a analizar con IA si el contenido cambió.
+     * @param userId El ID del usuario autenticado.
+     * @param entryId El ID de la entrada a actualizar.
+     * @param request El DTO con los nuevos datos de la entrada.
+     * @return El DTO de respuesta con los datos actualizados.
+     */
+    DiaryEntryResponse updateEntry(Long userId, Long entryId, DiaryEntryRequest request);
+
 }
 
