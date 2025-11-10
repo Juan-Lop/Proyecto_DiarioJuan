@@ -141,13 +141,13 @@ public class DiaryEntryServiceImpl implements DiaryEntryService {
         // 1. Buscar la entrada existente
         DiaryEntry existingEntry = diaryEntryRepository.findById(entryId)
                 .orElseThrow(() -> {
-                    log.warn("❌ Entrada {} no encontrada", entryId);
+                    log.warn("Entrada {} no encontrada", entryId);
                     return new IllegalArgumentException("Entrada de diario no encontrada.");
                 });
 
         // 2. Verificar que la entrada pertenece al usuario
         if (!existingEntry.getUserId().equals(userId)) {
-            log.warn("❌ Usuario {} intentó actualizar entrada {} que no le pertenece", userId, entryId);
+            log.warn("Usuario {} intentó actualizar entrada {} que no le pertenece", userId, entryId);
             throw new IllegalStateException("No tienes permiso para editar esta entrada.");
         }
 
@@ -190,13 +190,13 @@ public class DiaryEntryServiceImpl implements DiaryEntryService {
             // 8. Convertir a DTO y retornar
             DiaryEntryResponse response = mapper.toResponseDto(updatedEntry);
 
-            log.info("✅ Entrada actualizada - ID: {}, Usuario: {}", entryId, userId);
+            log.info("Entrada actualizada - ID: {}, Usuario: {}", entryId, userId);
             return response;
 
         } catch (ExternalServiceException e) {
             throw e;
         } catch (Exception e) {
-            log.error("❌ Error inesperado actualizando entrada {} para {}: {}", entryId, userId, e.getMessage(), e);
+            log.error("Error inesperado actualizando entrada {} para {}: {}", entryId, userId, e.getMessage(), e);
             throw new RuntimeException("Error interno al actualizar la entrada: " + e.getMessage(), e);
         }
     }
