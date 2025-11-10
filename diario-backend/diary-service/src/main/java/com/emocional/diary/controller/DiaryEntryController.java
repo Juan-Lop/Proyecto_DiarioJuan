@@ -53,7 +53,7 @@ public class DiaryEntryController {
         try {
             return Long.parseLong(principalName);
         } catch (NumberFormatException e) {
-            log.error("❌ Error al parsear el Long userId desde el Principal: {}", principalName);
+            log.error("Error al parsear el Long userId desde el Principal: {}", principalName);
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED,
                 "Token inválido: el ID de usuario ('sub' o 'userId' del JWT) no es un número válido.", e);
         }

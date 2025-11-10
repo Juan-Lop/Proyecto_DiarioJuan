@@ -45,7 +45,7 @@ public class DiaryEntryServiceImpl implements DiaryEntryService {
         List<DiaryEntry> existingEntriesToday = diaryEntryRepository.findByUserIdAndCreatedAtBetween(userId, startOfDay, endOfDay);
 
         if (!existingEntriesToday.isEmpty()) {
-            log.warn("❌ Intento de doble check-in para usuario: {}", userId);
+            log.warn("Intento de doble check-in para usuario: {}", userId);
             throw new IllegalStateException("Solo se permite una entrada de diario por día.");
         }
         
@@ -85,8 +85,8 @@ public class DiaryEntryServiceImpl implements DiaryEntryService {
             
             // CONVERSIÓN CRÍTICA: Mapear la Entidad guardada al DTO de respuesta
             DiaryEntryResponse response = mapper.toResponseDto(savedEntity);
-            
-            log.info("✅ Entrada guardada - ID: {}, Usuario: {}, Emoción: {}", 
+
+            log.info("Entrada guardada - ID: {}, Usuario: {}, Emoción: {}",
                       response.getId(), userId, savedEntity.getAiEmotion());
 
             return response;
@@ -94,7 +94,7 @@ public class DiaryEntryServiceImpl implements DiaryEntryService {
         } catch (ExternalServiceException e) {
              throw e;
         } catch (Exception e) {
-            log.error("❌ Error inesperado creando entrada de diario para {}: {}", userId, e.getMessage(), e);
+            log.error("Error inesperado creando entrada de diario para {}: {}", userId, e.getMessage(), e);
             throw new RuntimeException("Error interno al procesar la entrada: " + e.getMessage(), e);
         }
     }

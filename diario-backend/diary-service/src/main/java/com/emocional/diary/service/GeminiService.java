@@ -39,8 +39,8 @@ public class GeminiService {
                 .retrieve()
                 .bodyToMono(GeminiResponse.class)
                 .flatMap(this::parseContentFromResponse)
-                .doOnSuccess(response -> log.info("✅ Análisis completado - Emoción: {}", response.getEmotion()))
-                .doOnError(error -> log.error("❌ Error en la llamada a Gemini para análisis: {}", error.getMessage()));
+                .doOnSuccess(response -> log.info("Análisis completado - Emoción: {}", response.getEmotion()))
+                .doOnError(error -> log.error("Error en la llamada a Gemini para análisis: {}", error.getMessage()));
     }
 
     public Mono<GeminiRecommendationResponse> generateRecommendation(String promptText) {
@@ -54,8 +54,8 @@ public class GeminiService {
                 .retrieve()
                 .bodyToMono(GeminiResponse.class)
                 .flatMap(this::parseRecommendationFromResponse)
-                .doOnSuccess(response -> log.info("✅ Recomendación generada con éxito."))
-                .doOnError(error -> log.error("❌ Error en la llamada a Gemini para recomendación: {}", error.getMessage()));
+                .doOnSuccess(response -> log.info("Recomendación generada con éxito."))
+                .doOnError(error -> log.error("Error en la llamada a Gemini para recomendación: {}", error.getMessage()));
     }
 
     private GeminiRequest createGeminiRequest(String prompt) {
@@ -93,30 +93,30 @@ public class GeminiService {
 
     private Optional<String> extractCleanJson(GeminiResponse apiResponse) {
         if (apiResponse == null) {
-            log.error("❌ La respuesta de la API de Gemini es completamente nula.");
+            log.error("La respuesta de la API de Gemini es completamente nula.");
             return Optional.empty();
         }
 
         if (apiResponse.getCandidates() == null || apiResponse.getCandidates().isEmpty()) {
-            log.error("❌ Gemini no devolvió 'candidates' en la respuesta. Finish Reason: {}", 
+            log.error("Gemini no devolvió 'candidates' en la respuesta. Finish Reason: {}",
                 Optional.ofNullable(apiResponse.getPromptFeedback()).map(f -> f.getBlockReason()).orElse("N/A"));
             return Optional.empty();
         }
 
         GeminiResponse.Candidate firstCandidate = apiResponse.getCandidates().get(0);
         if (firstCandidate.getContent() == null) {
-            log.error("❌ El primer candidato de la respuesta no tiene 'content'. Finish Reason: {}", firstCandidate.getFinishReason());
+            log.error("El primer candidato de la respuesta no tiene 'content'. Finish Reason: {}", firstCandidate.getFinishReason());
             return Optional.empty();
         }
 
         if (firstCandidate.getContent().getParts() == null || firstCandidate.getContent().getParts().isEmpty()) {
-            log.error("❌ El contenido del candidato no tiene 'parts'. Finish Reason: {}", firstCandidate.getFinishReason());
+            log.error("El contenido del candidato no tiene 'parts'. Finish Reason: {}", firstCandidate.getFinishReason());
             return Optional.empty();
         }
 
         String rawText = firstCandidate.getContent().getParts().get(0).getText();
         if (rawText == null || rawText.isBlank()) {
-            log.error("❌ El texto dentro de 'parts' está vacío o es nulo.");
+            log.error("El texto dentro de 'parts' está vacío o es nulo.");
             return Optional.empty();
         }
 
@@ -132,12 +132,12 @@ public class GeminiService {
                     try {
                         GeminiAnalysisResponse parsed = objectMapper.readValue(cleanJson, GeminiAnalysisResponse.class);
                         if (parsed.getEmotion() == null || parsed.getIntensity() == null) {
-                            log.error("❌ JSON de análisis incompleto: {}", cleanJson);
+                            log.error("JSON de análisis incompleto: {}", cleanJson);
                             return Mono.<GeminiAnalysisResponse>error(new RuntimeException("Respuesta de análisis de Gemini incompleta"));
                         }
                         return Mono.just(parsed);
                     } catch (JsonProcessingException e) {
-                        log.error("❌ Error parseando JSON de análisis: {}", e.getMessage());
+                        log.error("Error parseando JSON de análisis: {}", e.getMessage());
                         return Mono.<GeminiAnalysisResponse>error(new RuntimeException("Error procesando respuesta de análisis de Gemini", e));
                     }
                 })
@@ -150,12 +150,12 @@ public class GeminiService {
                     try {
                         GeminiRecommendationResponse parsed = objectMapper.readValue(cleanJson, GeminiRecommendationResponse.class);
                         if (parsed.getRecommendations() == null || parsed.getRecommendations().isEmpty()) {
-                            log.error("❌ JSON de recomendación incompleto: {}", cleanJson);
+                            log.error("JSON de recomendación incompleto: {}", cleanJson);
                             return Mono.<GeminiRecommendationResponse>error(new RuntimeException("Respuesta de recomendación de Gemini incompleta"));
                         }
                         return Mono.just(parsed);
                     } catch (JsonProcessingException e) {
-                        log.error("❌ Error parseando JSON de recomendación: {}", e.getMessage());
+                        log.error("Error parseando JSON de recomendación: {}", e.getMessage());
                         return Mono.<GeminiRecommendationResponse>error(new RuntimeException("Error procesando respuesta de recomendación de Gemini", e));
                     }
                 })
