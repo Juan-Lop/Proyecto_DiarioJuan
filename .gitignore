@@ -1,1 +1,38 @@
+# IDE metadata
 /.metadata/
+.idea/
+.vscode/
+*.iml
+*.ipr
+*.iws
+
+# Backend Java/Maven
+diario-backend/**/target/
+diario-backend/**/.mvn/
+diario-backend/**/mvnw
+diario-backend/**/mvnw.cmd
+*.class
+*.log
+*.jar
+*.war
+*.ear
+
+# Frontend Node (global, por si acaso)
+**/node_modules/
+**/.next/
+**/out/
+**/.vercel/
+
+# Environment variables
+**/.env
+**/.env.local
+**/.env.*.local
+application-local.properties
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Build outputs
+**/build/
+**/dist/
